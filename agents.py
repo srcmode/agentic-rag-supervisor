@@ -92,12 +92,12 @@ class CalculationAgent:
         r"(\d[\d,]*)\s*(?:KES|USD|\$)\s*(?:/|per\s+|a\s+)?(day|week|month|year)s?",
         re.IGNORECASE,
     )
-    TOTAL_QTY = re.compile(r"(\d[\d,]*)\s+(?:items|units|orders|packages|users)", re.IGNORECASE)
+    TOTAL_QTY = re.compile(r"(\d[\d,]*)\s+(?:items|units|orders|packages|users|riders|people|seats)", re.IGNORECASE)
 
     def __call__(self, state: State) -> State:
         text = " ".join(state.passages)
-        amounts = self.AMOUNT.findall(text)
-        quantities = self.TOTAL_QTY.findall(text)
+        amounts = [(match.group(1), match.group(2)) for match in sorted(self.AMOUNT.finditer(text), key=lambda match: not any(label in state.question.lower() and label in text[max(0, match.start() - 48):match.start()].lower() for label in ("express", "standard", "premium", "basic")))]
+        quantities = self.TOTAL_QTY.findall(state.question) or self.TOTAL_QTY.findall(text)
         if not amounts and not quantities:
             state.notes.append("calculation skipped: no rate or quantity found in the passages")
             return state
@@ -111,8 +111,8 @@ class CalculationAgent:
         if amounts and quantities:
             rate = float(amounts[0][0].replace(",", ""))
             qty = float(quantities[0].replace(",", ""))
-            per = amounts[0][1].lower()
-            factor = {"day": 1, "week": 7, "month": 30, "year": 365}[per]
+            per = (amounts[0][1] or "day").lower()
+            factor = {"day": 365, "week": 52, "month": 12, "year": 1}[per]
             lines.append(f"projected {rate * qty * factor:.2f} over 365 days")
         state.notes.extend(lines)
         return state
