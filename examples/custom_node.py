@@ -18,14 +18,14 @@ def counted_answer(state):
     if not passages:
         state.draft = "I do not have supporting passages for that question."
         return state
-    joined = " ".join(passage.text for passage in passages)
+    joined = " ".join(passages)
     state.draft = joined + " Sources used " + str(len(passages)) + "."
     return state
 
 
 def main():
-    supervisor = build(nodes={"answer": counted_answer})
-    state = supervisor.run("What does the refund policy say about opened items?")
+    run = build(nodes={"answer": counted_answer})
+    state = run("What does the refund policy say about opened items?")
     print("Route", state.route)
     print("Visited", " ".join(state.visited))
     print("Answer", state.draft)
